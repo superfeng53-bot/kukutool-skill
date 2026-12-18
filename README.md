@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-Cursor Agent Skill：用纯 HTTP 调用 [dy.kukutool.com](https://dy.kukutool.com/) 解析短视频分享链接，下载到本地，并用本机 `ffmpeg` 抽音频。支持微信视频号、抖音、快手、小红书等分享链接。
+Agent Skill（Cursor / Claude Code / WorkBuddy 等多端通用）：用纯 HTTP 调用 [dy.kukutool.com](https://dy.kukutool.com/) 解析短视频分享链接，下载到本地，并用本机 `ffmpeg` 抽音频。支持微信视频号、抖音、快手、小红书等分享链接。
 
 小红书被限流或 CDN 返回 403 时，改用 `yt-dlp`（可读本机 Chrome Cookie）。
 
@@ -40,11 +40,17 @@ python3 scripts/download.py "分享链接" --json-only
 
 # 只要音频（下完后删除视频）
 python3 scripts/download.py "分享链接" --audio-only
+
+# 连接不稳时二选一：显式走本机代理，或本地直连（阿里 DoH 解析真实 IP）
+python3 scripts/download.py "分享链接" --out ~/Downloads/kukutool --audio --proxy http://127.0.0.1:9674
+python3 scripts/download.py "分享链接" --out ~/Downloads/kukutool --audio --direct
 ```
 
 默认输出目录是 `~/Downloads/kukutool/`，会写出 `{标题}.mp4`、可选 `{标题}.m4a`，以及 `{标题}.json`。
 
 画质默认取解析结果里的「超高清」（没有就取体积最大的一档）。
+
+对连接层偶发失败（如 `curl: (35) SSL_ERROR_SYSCALL`）脚本内置自动重试 8 次，无需手工重跑；`--proxy` 与 `--direct` 互斥，只能二选一。
 
 ## 目录
 

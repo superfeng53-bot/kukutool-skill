@@ -1,24 +1,28 @@
 # KuKuTool 协议细节
 
-前端为 Next.js。鉴权 profile 嵌在静态 chunk（如 `9802-*.js`）的 `JSON.parse('{"activeProfileId":...}')` 中；脚本会自动发现，失败时回退到内置 profile。
+前端为 Next.js。鉴权 profile 嵌在静态 chunk 的 `JSON.parse('{"activeProfileId":...}')` 中；脚本会自动发现，失败时回退到内置 profile。
+
+**设备标识（2026-11）：** 官方页由 `UwxIdProvider` 在首次访问写入 `localStorage.uwx_id`。格式 `uwx_` + 时间戳后 6 位 + 4 位 base36 + 2 位大写字母（也接受 `uwxs_…`）。解析明文必须带上这个 `uwx_id`，否则 `/api/parse` 返回 HTTP 400 `MISSING_DEVICE_ID`（「设备标识缺失，请刷新页面重试」）。脚本会生成并持久化到 `.state/uwx_id`，也可用环境变量 `KUKU_UWX_ID`。解析前官方页会先 `POST /api/parse-entitlement-status`（明文 JSON：`uwx_id`、`page_path`、`request_url`、`totalSuccessCount`）；auth 请求本身不带 `uwx_id`。
+
+**WAF：** 非浏览器请求偶发得到 `<script src="/_guard/auto.js"></script>` 并下发 `guard` cookie。官方脚本用 `guard` 前 8 位作 RC4 密钥，对 `parseInt(guard[12:]) * 2 + 16` 加密后再 Base64，写入 `guardret` 并重试。脚本按同一规则自动握手。
 
 ## 1. Auth
 
 ```
-POST https://dy.kukutool.com/api/auth-9e25f1
+POST https://dy.kukutool.com/api/auth-970b03
 Content-Type: application/json
 credentials / Cookie: 同站
 
 {"requestURL":"<分享链接>","pagePath":"/","mode":"single"}
 ```
 
-当前 active profile `2026060303` 响应字段：
+当前回退 profile `20260907` 响应字段：
 
 ```json
-{"k_9e25f1":"<authKey>","s_9e25f1":"<authSeed>"}
+{"k_970b03":"<authKey>","s_970b03":"<authSeed>"}
 ```
 
-`authRoute` / 字段名会随 profile 轮换（如旧版 `auth-86a05b` / `k_86a05b`）。
+`authRoute` / 字段名会随 profile 轮换（如旧版 `auth-9e25f1` / `k_9e25f1`、`auth-86a05b` / `k_86a05b`）。
 
 ## 2. 请求加密（parse v3）
 
@@ -33,9 +37,12 @@ credentials / Cookie: 同站
   "successCount": "0",
   "firstSuccessDate": "",
   "pagePath": "/",
-  "uwx_id": "",
+  "uwx_id": "uwx_............",
   "isMobile": "false",
-  "geoipIp": ""
+  "geoipIp": "",
+  "confirmPurchased": "",
+  "qualityTier": "",
+  "quoteToken": ""
 }
 ```
 
@@ -48,10 +55,10 @@ credentials / Cookie: 同站
 ```json
 {
   "version": 3,
-  "k_9e25f1": "<authKey>",
-  "p_9e25f1": "<base64 ciphertext+tag>",
-  "r_9e25f1": 1,
-  "i_9e25f1": "<base64 iv>"
+  "k_970b03": "<authKey>",
+  "p_970b03": "<base64 ciphertext+tag>",
+  "r_970b03": 1,
+  "i_970b03": "<base64 iv>"
 }
 ```
 
